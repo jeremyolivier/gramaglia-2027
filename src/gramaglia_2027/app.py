@@ -240,13 +240,13 @@ time_col.metric("Temps estimé", duration(race.total_time(st.session_state.speed
 st.subheader("Pente moyenne par temps")
 st.caption(
     "À VAP constante : la vitesse réelle baisse en montée et augmente en descente modérée. "
-    "Sur tapis roulant, réglez la pente et la vitesse de chaque tranche et tenez pendant la durée indiquée. "
+    "Sur tapis roulant, réglez la pente et la vitesse de chaque tranche et tenez jusqu'à l'heure de la colonne Fin. "
     f"Texte coloré selon la pente : bleu (descente) → sable (plat) → rouge (montée), plein à ±{FULL_COLOR_GRADE} %."
 )
 minutes = st.number_input("Taille des tranches (min)", value=1, min_value=1, step=1, width=300)
 grade_table(
     race.grade_by_time(st.session_state.gap, "gap", minutes),
-    {"start": "Début", "duration_min": "Durée (min)", "speed_kmh": "Vitesse (km/h)", "gap_kmh": "VAP (km/h)"},
+    {"start": "Début", "end": "Fin", "speed_kmh": "Vitesse (km/h)", "gap_kmh": "VAP (km/h)"},
     alt="Pente, vitesse et VAP par tranche de temps — réglages du tapis roulant",
 )
 

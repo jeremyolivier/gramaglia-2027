@@ -108,12 +108,15 @@ class Race:
         )
 
     def grade_by_time(self, speed_kmh: float, mode: Mode = "speed", minutes: float = 1) -> pl.DataFrame:
-        """Start, duration (min), average grade (%), speed and GAP (km/h) for each `minutes`-minute slice.
+        """Start, end, average grade (%), speed and GAP (km/h) for each `minutes`-minute slice.
 
         mode = "gap": the GAP is constant, the speed varies with the grade of each slice.
         mode = "speed": the speed is constant, the GAP varies.
         """
         start_s = (pl.col("slice") * minutes * 60).cast(pl.Int64)
+        # end = start of the next slice (last slice: total time), so slices tile the race without overlap
+        end_s = pl.min_horizontal((pl.col("slice") + 1) * minutes * 60, pl.lit(self.total_time(speed_kmh, mode)))
+        end_s = end_s.round(0).cast(pl.Int64)
         d = self._segment_lengths()
         points = self.with_time(speed_kmh, mode).with_columns(
             dt=pl.col("time").diff(),
@@ -124,13 +127,12 @@ class Race:
             "time",
             minutes * 60,
             extra={
-                "duration_s": pl.col("dt").sum(),
                 "speed_kmh": (3.6 * pl.col("d").sum() / pl.col("dt").sum()).round(2),
                 "gap_kmh": (3.6 * pl.col("weighted_d").sum() / pl.col("dt").sum()).round(2),
             },
         ).select(
             pl.format("{}:{}", start_s // 60, (start_s % 60).cast(pl.String).str.zfill(2)).alias("start"),
-            (pl.col("duration_s") / 60).round(1).alias("duration_min"),
+            pl.format("{}:{}", end_s // 60, (end_s % 60).cast(pl.String).str.zfill(2)).alias("end"),
             "grade_pct",
             "speed_kmh",
             "gap_kmh",
