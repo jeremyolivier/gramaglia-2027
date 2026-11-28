@@ -5,11 +5,12 @@ Run from the project root:
 """
 
 from pathlib import Path
-from typing import Literal
+from typing import Literal, cast
 
 import altair as alt
 import polars as pl
 import streamlit as st
+from pandas.io.formats.style import Styler
 
 from gramaglia_2027.race import Race
 
@@ -22,17 +23,20 @@ FINISHERS_RACE_URL = "https://www.finishers.com/course/monaco-run-gramaglia"
 DEFAULT_GAP_KMH = 10.0  # 6:00 /km on the flat: a trained amateur
 FR_AXIS = alt.Axis(labelExpr="replace(format(datum.value, '~g'), '.', ',')")  # 1,5 not 1.5, 2 not 2.0
 FULL_COLOR_GRADE = 30  # grade (%) at which the colour is at full strength
-CLIMB_RGB = "214, 39, 40"  # red
-DESCENT_RGB = "31, 119, 180"  # blue
-FLAT_COLOR = "#bbbbbb"
+CLIMB_RGB = (203, 24, 29)  # deep red at +FULL_COLOR_GRADE %
+DESCENT_RGB = (8, 81, 156)  # deep blue at −FULL_COLOR_GRADE %
+NEUTRAL_RGB = (223, 213, 183)  # sand at 0 %: the gradient passes through a coloured neutral, not white
 TEXT_COLOR = "#31333f"  # light theme text; the theme is locked in .streamlit/config.toml
 
 
-def grade_color(grade: float) -> str:
-    """Cell style: red for climbs, blue for descents, stronger as the grade steepens."""
-    alpha = min(abs(grade) / FULL_COLOR_GRADE, 1)
-    rgb = CLIMB_RGB if grade > 0 else DESCENT_RGB
-    return f"background-color: rgba({rgb}, {alpha:.2f})"
+def grade_row_style(row) -> list[str]:
+    """Style for every cell of a row: continuous blue → sand → red background by grade (%) of the row."""
+    grade = max(-FULL_COLOR_GRADE, min(FULL_COLOR_GRADE, row["grade_pct"]))
+    t = abs(grade) / FULL_COLOR_GRADE
+    end = CLIMB_RGB if grade >= 0 else DESCENT_RGB
+    rgb = tuple(round(a + (b - a) * t) for a, b in zip(NEUTRAL_RGB, end))
+    text = "#ffffff" if t > 0.55 else TEXT_COLOR  # white text on strong grades
+    return [f"background-color: rgb{rgb}; color: {text}"] * len(row)
 
 
 def grade_histogram(grades: pl.DataFrame, km: float, total_km: float) -> None:
@@ -48,7 +52,7 @@ def grade_histogram(grades: pl.DataFrame, km: float, total_km: float) -> None:
     )
     color_scale = alt.Scale(
         domain=[-FULL_COLOR_GRADE, 0, FULL_COLOR_GRADE],
-        range=[f"rgb({DESCENT_RGB})", FLAT_COLOR, f"rgb({CLIMB_RGB})"],
+        range=[f"rgb{DESCENT_RGB}", f"rgb{NEUTRAL_RGB}", f"rgb{CLIMB_RGB}"],
         clamp=True,
     )
 
@@ -118,11 +122,17 @@ def sync_speed(race: Race) -> None:
 
 
 def grade_table(df: pl.DataFrame, column_config: dict, alt: str) -> None:
-    """Show a grade table with cells coloured by grade (French decimal comma on every float column)."""
-    styled = df.to_pandas().style.map(grade_color, subset=["grade_pct"])
+    """Show a table with each whole row coloured by its grade (French decimal comma on every float column)."""
+    styled = df.to_pandas().style.apply(grade_row_style, axis=1)
     for column in df.columns:
         if df.schema[column] == pl.Float64:
             styled = styled.format(lambda value: fr(value, 1), subset=[column])
+    styled = cast(Styler, styled).set_table_styles(  # no alternating white rows: the row colour comes from the cells
+        [
+            {"selector": "tbody tr:nth-child(even)", "props": [("background-color", "rgba(0, 0, 0, 0)")]},
+            {"selector": "tbody tr:hover", "props": [("background-color", "rgba(0, 0, 0, 0)")]},
+        ]
+    )
     st.dataframe(styled, hide_index=True, column_config={**column_config, "grade_pct": "Pente moyenne (%)"}, alt=alt)
 
 
@@ -171,7 +181,9 @@ st.iframe(FINISHERS_TRACE_URL, height=850, alt="Carte interactive Finishers du p
 st.caption(f"Carte et profil officiels publiés par [Finishers]({FINISHERS_RACE_URL}) · © Finishers")
 
 st.subheader("Pente moyenne par distance")
-st.caption(f"Rouge : montée · bleu : descente · couleur pleine à ±{FULL_COLOR_GRADE} % et au-delà")
+st.caption(
+    f"Dégradé continu par ligne : bleu (descente) → sable (plat) → rouge (montée), plein à ±{FULL_COLOR_GRADE} %"
+)
 km = st.number_input("Taille des tranches (km)", value=1.0, min_value=0.1, step=0.5, format="%.1f", width=300)
 grade_histogram(race.grade_by_distance(km), km, race.distance_km)
 
