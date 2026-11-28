@@ -132,7 +132,10 @@ def grade_table(df: pl.DataFrame, column_config: dict, alt: str) -> None:
             {"selector": "tbody tr:nth-child(even)", "props": [("background-color", "rgba(0, 0, 0, 0)")]},
             {"selector": "tbody tr:hover", "props": [("background-color", "rgba(0, 0, 0, 0)")]},
             # compact, centred, bold, larger font
-            {"selector": "table", "props": [("width", "auto"), ("font-size", "17px"), ("font-weight", "bold")]},
+            {
+                "selector": "table",
+                "props": [("width", "70%"), ("max-width", "100%"), ("font-size", "17px"), ("font-weight", "bold")],
+            },
             {"selector": "th, td", "props": [("text-align", "center"), ("padding", "6px 14px")]},
         ]
     )
