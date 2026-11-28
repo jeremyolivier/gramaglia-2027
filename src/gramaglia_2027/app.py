@@ -253,15 +253,6 @@ sc1.metric("Distance", f"{fr(session.distance_km, 1)} km")
 sc2.metric("Dénivelé positif", f"{fr(session.elevation_gain)} m")
 sc3.metric("Temps estimé", duration(session.total_time(st.session_state.gap, "gap")))
 sc4.metric("Vitesse moyenne équivalente", f"{fr(session.speed_from_gap(st.session_state.gap), 1)} km/h")
-st.markdown(
-    f"<p style='font-size: 1.3rem;'>Séance à <b>{pct} %</b> "
-    f"({'course entière' if pct == 100 else f'mêmes pentes, distance et temps × {pct} %'}) : "
-    f"<b>{fr(session.distance_km, 1)} km</b>, D+ <b>{fr(session.elevation_gain)} m</b>, "
-    f"temps estimé <b>{duration(session.total_time(st.session_state.gap, 'gap'))}</b> "
-    f"à VAP {fr(st.session_state.gap, 1)} km/h ({pace(st.session_state.gap)}), "
-    f"vitesse moyenne équivalente <b>{fr(session.speed_from_gap(st.session_state.gap), 1)} km/h</b>.</p>",
-    unsafe_allow_html=True,
-)
 grade_table(
     session.grade_by_time(st.session_state.gap, "gap", minutes).select("start", "grade_pct", "speed_kmh", "gap_kmh"),
     {"start": "Début", "speed_kmh": "Vitesse (km/h)", "gap_kmh": "VAP (km/h)"},
