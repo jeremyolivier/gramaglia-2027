@@ -194,6 +194,8 @@ vers −10 %, puis les descentes plus raides ralentissent.
 """
 
 st.set_page_config(page_title="Analyse de course", layout="wide")
+# Global zoom +20 %: Streamlit sizes everything in rem, so scaling the root font size scales it all
+st.markdown("<style>html { font-size: 120%; }</style>", unsafe_allow_html=True)
 race = Race.from_gpx(GPX_FILE)
 
 # Speed and GAP live in session state so they can stay in sync
