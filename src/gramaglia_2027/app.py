@@ -4,6 +4,7 @@ Run from the project root:
     uv run streamlit run src/gramaglia_2027/app.py
 """
 
+from pathlib import Path
 from typing import Literal
 
 import altair as alt
@@ -12,7 +13,9 @@ import streamlit as st
 
 from gramaglia_2027.race import Race
 
-GPX_FILE = "resources/Monaco Run Gramaglia 2027.gpx"
+# Repo root (works both locally and on Streamlit Cloud, where the cwd is not guaranteed)
+ROOT = Path(__file__).resolve().parents[2]
+GPX_FILE = ROOT / "resources" / "Monaco Run Gramaglia 2027.gpx"
 # Interactive map Finishers embeds on its race page, built from the same GPX
 FINISHERS_TRACE_URL = "https://www.finishers.com/fr/trace/c4607893-e719-4710-92d9-91fc3a40d8f7"
 FINISHERS_RACE_URL = "https://www.finishers.com/course/monaco-run-gramaglia"
