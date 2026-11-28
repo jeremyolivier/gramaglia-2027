@@ -248,9 +248,19 @@ st.caption(
 minutes = st.number_input("Taille des tranches (min)", value=1, min_value=1, step=1, width=300)
 pct = st.slider("Séance d'entraînement (% de la course)", min_value=1, max_value=100, value=100, step=1)
 session = race.scaled(pct / 100)
-st.caption(
-    f"Séance à {pct} % : {fr(session.distance_km, 1)} km, D+ {fr(session.elevation_gain)} m — "
-    + ("course entière." if pct == 100 else f"mêmes pentes, distance et temps × {pct} %.")
+sc1, sc2, sc3, sc4 = st.columns(4)
+sc1.metric("Distance", f"{fr(session.distance_km, 1)} km")
+sc2.metric("Dénivelé positif", f"{fr(session.elevation_gain)} m")
+sc3.metric("Temps estimé", duration(session.total_time(st.session_state.gap, "gap")))
+sc4.metric("Vitesse moyenne équivalente", f"{fr(session.speed_from_gap(st.session_state.gap), 1)} km/h")
+st.markdown(
+    f"<p style='font-size: 1.3rem;'>Séance à <b>{pct} %</b> "
+    f"({'course entière' if pct == 100 else f'mêmes pentes, distance et temps × {pct} %'}) : "
+    f"<b>{fr(session.distance_km, 1)} km</b>, D+ <b>{fr(session.elevation_gain)} m</b>, "
+    f"temps estimé <b>{duration(session.total_time(st.session_state.gap, 'gap'))}</b> "
+    f"à VAP {fr(st.session_state.gap, 1)} km/h ({pace(st.session_state.gap)}), "
+    f"vitesse moyenne équivalente <b>{fr(session.speed_from_gap(st.session_state.gap), 1)} km/h</b>.</p>",
+    unsafe_allow_html=True,
 )
 grade_table(
     session.grade_by_time(st.session_state.gap, "gap", minutes).select("start", "grade_pct", "speed_kmh", "gap_kmh"),
