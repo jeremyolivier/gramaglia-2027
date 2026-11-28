@@ -142,7 +142,8 @@ def grade_table(df: pl.DataFrame, column_config: dict, alt: str) -> None:
     st.dataframe(
         styled,
         hide_index=True,
-        use_container_width=False,
+        width="stretch",  # the table CSS (70%) then applies to the full page width
+        height="content",  # no 10-row cap: show every row, no inner scroll
         column_config={**column_config, "grade_pct": "Pente moyenne (%)"},
         alt=alt,
     )
