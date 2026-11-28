@@ -1,0 +1,3 @@
+# Only [theme] (no [theme.light] / [theme.dark]): the app is locked in light mode.
+[theme]
+base = "light"
