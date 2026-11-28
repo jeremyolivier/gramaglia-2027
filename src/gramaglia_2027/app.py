@@ -244,8 +244,19 @@ st.caption(
     f"Texte coloré selon la pente : bleu (descente) → sable (plat) → rouge (montée), plein à ±{FULL_COLOR_GRADE} %."
 )
 minutes = st.number_input("Taille des tranches (min)", value=1, min_value=1, step=1, width=300)
+divisor = st.selectbox(
+    "Séance d'entraînement",
+    options=[1, 2, 3, 4],
+    format_func=lambda d: "Course entière" if d == 1 else f"Course divisée par {d}",
+)
+session = race.scaled(divisor)
+if divisor > 1:
+    st.caption(
+        f"Séance raccourcie : {fr(session.distance_km, 1)} km, D+ {fr(session.elevation_gain)} m — "
+        f"mêmes pentes, distance et temps ÷ {divisor}."
+    )
 grade_table(
-    race.grade_by_time(st.session_state.gap, "gap", minutes),
+    session.grade_by_time(st.session_state.gap, "gap", minutes),
     {"start": "Début", "end": "Fin", "speed_kmh": "Vitesse (km/h)", "gap_kmh": "VAP (km/h)"},
     alt="Pente, vitesse et VAP par tranche de temps — réglages du tapis roulant",
 )
