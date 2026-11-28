@@ -76,18 +76,19 @@ class Race:
         """Average speed giving the same total time as a constant `gap_kmh`."""
         return gap_kmh * self.distance_km / self.grade_adjusted_distance_km
 
-    def scaled(self, divisor: float) -> Race:
-        """Same profile compressed horizontally by `divisor`: distances and elevations are divided by it.
+    def scaled(self, fraction: float) -> Race:
+        """Same profile scaled horizontally by `fraction` (0 < fraction <= 1): distances and elevations
+        are multiplied by it.
 
         Grades are unchanged (dz/d is invariant), so the GAP factors are the same; distance, D+ and
-        estimated time are divided by `divisor`.
+        estimated time are multiplied by `fraction`.
         """
-        if divisor <= 0:
-            raise ValueError("divisor must be positive")
-        if divisor == 1:
+        if not 0 < fraction <= 1:
+            raise ValueError("fraction must be in (0, 1]")
+        if fraction == 1:
             return self
-        points = self.points.with_columns(pl.col("distance") / divisor, pl.col("elevation") / divisor)
-        return Race(name=f"{self.name} (÷{divisor:g})", points=points)
+        points = self.points.with_columns(pl.col("distance") * fraction, pl.col("elevation") * fraction)
+        return Race(name=f"{self.name} ({fraction:.0%})", points=points)
 
     def with_time(self, speed_kmh: float, mode: Mode = "speed") -> pl.DataFrame:
         """Points with an extra cumulative `time` column (s).

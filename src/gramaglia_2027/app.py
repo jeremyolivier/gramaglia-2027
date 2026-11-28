@@ -244,16 +244,12 @@ st.caption(
     f"Texte coloré selon la pente : bleu (descente) → sable (plat) → rouge (montée), plein à ±{FULL_COLOR_GRADE} %."
 )
 minutes = st.number_input("Taille des tranches (min)", value=1, min_value=1, step=1, width=300)
-divisor = st.selectbox(
-    "Séance d'entraînement",
-    options=[1, 2, 3, 4],
-    format_func=lambda d: "Course entière" if d == 1 else f"Course divisée par {d}",
-)
-session = race.scaled(divisor)
-if divisor > 1:
+pct = st.slider("Séance d'entraînement (% de la course)", min_value=1, max_value=100, value=100, step=1)
+session = race.scaled(pct / 100)
+if pct < 100:
     st.caption(
-        f"Séance raccourcie : {fr(session.distance_km, 1)} km, D+ {fr(session.elevation_gain)} m — "
-        f"mêmes pentes, distance et temps ÷ {divisor}."
+        f"Séance à {pct} % : {fr(session.distance_km, 1)} km, D+ {fr(session.elevation_gain)} m — "
+        f"mêmes pentes, distance et temps × {pct} %."
     )
 grade_table(
     session.grade_by_time(st.session_state.gap, "gap", minutes),
