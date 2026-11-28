@@ -25,18 +25,17 @@ FR_AXIS = alt.Axis(labelExpr="replace(format(datum.value, '~g'), '.', ',')")  # 
 FULL_COLOR_GRADE = 30  # grade (%) at which the colour is at full strength
 CLIMB_RGB = (203, 24, 29)  # deep red at +FULL_COLOR_GRADE %
 DESCENT_RGB = (8, 81, 156)  # deep blue at −FULL_COLOR_GRADE %
-NEUTRAL_RGB = (223, 213, 183)  # sand at 0 %: the gradient passes through a coloured neutral, not white
+NEUTRAL_RGB = (140, 128, 96)  # sand at 0 %: dark enough to stay readable as text on white
 TEXT_COLOR = "#31333f"  # light theme text; the theme is locked in .streamlit/config.toml
 
 
 def grade_row_style(row) -> list[str]:
-    """Style for every cell of a row: continuous blue → sand → red background by grade (%) of the row."""
+    """Style for every cell of a row: text colour in a continuous blue → sand → red gradient by grade (%)."""
     grade = max(-FULL_COLOR_GRADE, min(FULL_COLOR_GRADE, row["grade_pct"]))
     t = abs(grade) / FULL_COLOR_GRADE
     end = CLIMB_RGB if grade >= 0 else DESCENT_RGB
     rgb = tuple(round(a + (b - a) * t) for a, b in zip(NEUTRAL_RGB, end))
-    text = "#ffffff" if t > 0.55 else TEXT_COLOR  # white text on strong grades
-    return [f"background-color: rgb{rgb}; color: {text}"] * len(row)
+    return [f"color: rgb{rgb}"] * len(row)
 
 
 def grade_histogram(grades: pl.DataFrame, km: float, total_km: float) -> None:
@@ -127,7 +126,7 @@ def grade_table(df: pl.DataFrame, column_config: dict, alt: str) -> None:
     for column in df.columns:
         if df.schema[column] == pl.Float64:
             styled = styled.format(lambda value: fr(value, 1), subset=[column])
-    styled = cast(Styler, styled).set_table_styles(  # no alternating white rows: the row colour comes from the cells
+    styled = cast(Styler, styled).set_table_styles(  # uniform background: no alternating white rows
         [
             {"selector": "tbody tr:nth-child(even)", "props": [("background-color", "rgba(0, 0, 0, 0)")]},
             {"selector": "tbody tr:hover", "props": [("background-color", "rgba(0, 0, 0, 0)")]},
@@ -182,7 +181,7 @@ st.caption(f"Carte et profil officiels publiés par [Finishers]({FINISHERS_RACE_
 
 st.subheader("Pente moyenne par distance")
 st.caption(
-    f"Dégradé continu par ligne : bleu (descente) → sable (plat) → rouge (montée), plein à ±{FULL_COLOR_GRADE} %"
+    f"Barres colorées selon la pente : bleu (descente) → sable (plat) → rouge (montée), plein à ±{FULL_COLOR_GRADE} %"
 )
 km = st.number_input("Taille des tranches (km)", value=1.0, min_value=0.1, step=0.5, format="%.1f", width=300)
 grade_histogram(race.grade_by_distance(km), km, race.distance_km)
@@ -209,7 +208,8 @@ time_col.metric("Temps estimé", duration(race.total_time(st.session_state.speed
 st.subheader("Pente moyenne par temps")
 st.caption(
     "À VAP constante : la vitesse réelle baisse en montée et augmente en descente modérée. "
-    "Sur tapis roulant, réglez la pente et la vitesse de chaque tranche et tenez pendant la durée indiquée."
+    "Sur tapis roulant, réglez la pente et la vitesse de chaque tranche et tenez pendant la durée indiquée. "
+    f"Texte coloré selon la pente : bleu (descente) → sable (plat) → rouge (montée), plein à ±{FULL_COLOR_GRADE} %."
 )
 minutes = st.number_input("Taille des tranches (min)", value=1, min_value=1, step=1, width=300)
 grade_table(
