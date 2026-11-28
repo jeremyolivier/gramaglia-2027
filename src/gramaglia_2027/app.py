@@ -248,11 +248,10 @@ st.caption(
 minutes = st.number_input("Taille des tranches (min)", value=1, min_value=1, step=1, width=300)
 pct = st.slider("Séance d'entraînement (% de la course)", min_value=1, max_value=100, value=100, step=1)
 session = race.scaled(pct / 100)
-if pct < 100:
-    st.caption(
-        f"Séance à {pct} % : {fr(session.distance_km, 1)} km, D+ {fr(session.elevation_gain)} m — "
-        f"mêmes pentes, distance et temps × {pct} %."
-    )
+st.caption(
+    f"Séance à {pct} % : {fr(session.distance_km, 1)} km, D+ {fr(session.elevation_gain)} m — "
+    + ("course entière." if pct == 100 else f"mêmes pentes, distance et temps × {pct} %.")
+)
 grade_table(
     session.grade_by_time(st.session_state.gap, "gap", minutes).select("start", "grade_pct", "speed_kmh", "gap_kmh"),
     {"start": "Début", "speed_kmh": "Vitesse (km/h)", "gap_kmh": "VAP (km/h)"},
