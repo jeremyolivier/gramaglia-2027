@@ -126,17 +126,35 @@ def grade_table(df: pl.DataFrame, column_config: dict, alt: str) -> None:
     for column in df.columns:
         if df.schema[column] == pl.Float64:
             styled = styled.format(lambda value: fr(value, 1), subset=[column])
+    # !important and the stDataFrame prefix: the Streamlit theme otherwise overrides these rules
+    df_sel = '[data-testid="stDataFrame"]'
     styled = cast(Styler, styled).set_table_styles(
         [
             # uniform background: no alternating white rows
-            {"selector": "tbody tr:nth-child(even)", "props": [("background-color", "rgba(0, 0, 0, 0)")]},
-            {"selector": "tbody tr:hover", "props": [("background-color", "rgba(0, 0, 0, 0)")]},
-            # compact, centred, bold, larger font
             {
-                "selector": "table",
-                "props": [("width", "70%"), ("max-width", "100%"), ("font-size", "17px"), ("font-weight", "bold")],
+                "selector": f"{df_sel} tbody tr:nth-child(even)",
+                "props": [("background-color", "rgba(0, 0, 0, 0) !important")],
             },
-            {"selector": "th, td", "props": [("text-align", "center"), ("padding", "6px 14px")]},
+            {"selector": f"{df_sel} tbody tr:hover", "props": [("background-color", "rgba(0, 0, 0, 0) !important")]},
+            # narrower than the page, larger bold font
+            {
+                "selector": f"{df_sel} table",
+                "props": [
+                    ("width", "70% !important"),
+                    ("max-width", "100% !important"),
+                    ("font-size", "17px !important"),
+                ],
+            },
+            # centred, bold values
+            {
+                "selector": f"{df_sel} th, {df_sel} td",
+                "props": [
+                    ("text-align", "center !important"),
+                    ("font-weight", "bold !important"),
+                    ("font-size", "17px !important"),
+                    ("padding", "6px 14px !important"),
+                ],
+            },
         ]
     )
     st.dataframe(
